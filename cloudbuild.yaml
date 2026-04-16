@@ -1,0 +1,47 @@
+steps:
+  # Build the container image
+  - name: 'gcr.io/cloud-builders/docker'
+    args: ['build', '-t', 'asia-northeast1-docker.pkg.dev/$PROJECT_ID/cloud-run-source-deploy/web-backend/mogi-web:$SHORT_SHA', '.']
+
+  # Push the container image to Container Registry
+  - name: 'gcr.io/cloud-builders/docker'
+    args: ['push', 'asia-northeast1-docker.pkg.dev/$PROJECT_ID/cloud-run-source-deploy/web-backend/mogi-web:$SHORT_SHA']
+
+  # Deploy container image to Cloud Run
+  - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
+    entrypoint: gcloud
+    args:
+      - 'run'
+      - 'deploy'
+      - 'mogi-web'
+      - '--image'
+      - 'asia-northeast1-docker.pkg.dev/$PROJECT_ID/cloud-run-source-deploy/web-backend/mogi-web:$SHORT_SHA'
+      - '--region'
+      - 'asia-northeast1'
+      - '--platform'
+      - 'managed'
+      - '--allow-unauthenticated'
+      - '--port'
+      - '8000'
+      - '--memory'
+      - '4Gi'
+      - '--cpu'
+      - '2'
+      - '--min-instances'
+      - '0'
+      - '--max-instances'
+      - '2'
+      - '--timeout'
+      - '600'
+      - '--cpu-boost'
+      - '--startup-probe=timeoutSeconds=5,periodSeconds=10,failureThreshold=24,httpGet.path=/health,httpGet.port=8000'
+      - '--liveness-probe=timeoutSeconds=5,periodSeconds=10,httpGet.path=/health,httpGet.port=8000'
+      - '--set-env-vars'
+      - 'ENVIRONMENT=production,QWEN_REGION=intl,ANSWER_POLISH_MODEL=qwen3-max,INTERVIEW_MODEL=qwen3-max,FEEDBACK_MODEL=dashscope/qwen-turbo,ASR_PROVIDER=whisper,WHISPER_MODEL=whisper-1,TTS_LANGUAGE=ja-JP,VIDEO_ANALYSIS_MODEL=openai,OPENAI_MODEL=gpt-4o,GLM_MODEL=glm-4.5v,GLM_THINKING_MODE=disabled,GEMINI_TTS_MODEL=gemini-2.0-flash-exp,GEMINI_TTS_LANGUAGE=ja-JP,GEMINI_TTS_STYLE=DYNAMIC_PERFORMANCE,GEMINI_TTS_VOICE=ja-JP-Standard-C,DISCUSSION_ZH_VOICE_1=cmn-CN-Wavenet-A,DISCUSSION_ZH_VOICE_2=cmn-CN-Wavenet-B,DISCUSSION_ZH_VOICE_3=cmn-CN-Wavenet-C,DISCUSSION_ZH_VOICE_4=cmn-CN-Wavenet-D,CAREERJET_REFERER=https://mogi-web-339387399503.asia-northeast1.run.app'
+
+images:
+  - 'asia-northeast1-docker.pkg.dev/$PROJECT_ID/cloud-run-source-deploy/web-backend/mogi-web:$SHORT_SHA'
+
+options:
+  logging: CLOUD_LOGGING_ONLY
+
